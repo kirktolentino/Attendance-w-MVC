@@ -1,0 +1,235 @@
+<%- include('../partials/header') %>
+<% const activePage = 'attendance'; %>
+
+<div class="app-layout">
+    <%- include('../partials/teacher-sidebar') %>
+
+    <div class="main-content">
+        <div class="topbar">
+            <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+            <div class="topbar-left">
+                <a href="/teacher/attendance" class="back-link"><i class="fas fa-arrow-left"></i> Attendance</a>
+                <h1 class="page-title"><%= session.class_name %></h1>
+                <span class="page-subtitle">
+                    <%= session.subject_code %> &bull;
+                    <%= new Date(session.session_date).toLocaleDateString('en-US', {weekday:'long', year:'numeric', month:'long', day:'numeric'}) %>
+                </span>
+            </div>
+            <div class="topbar-right">
+                <% if (session.status === 'active') { %>
+                <div class="session-code-topbar">
+                    Code: <span class="code-highlight"><%= session.session_code %></span>
+                </div>
+                <form action="/teacher/attendance/end-session" method="POST" onsubmit="return confirm('End this attendance session?')">
+                    <input type="hidden" name="session_id" value="<%= session.id %>">
+                    <button type="submit" class="btn-danger"><i class="fas fa-stop"></i> End Session</button>
+                </form>
+                <% } else { %>
+                <span class="badge badge-ended">Session Ended</span>
+                <% } %>
+            </div>
+        </div>
+
+        <div class="content-body">
+            <%- include('../partials/flash') %>
+
+            <%# ── Timer banner (only shown for active sessions) ── %>
+            <% if (session.status === 'active') { %>
+            <div class="checkin-timer-banner" id="timerBanner">
+                <div class="timer-icon" id="timerIcon">
+                    <i class="fas fa-hourglass-half"></i>
+                </div>
+                <div class="timer-text">
+                    <span class="timer-label" id="timerLabel">
+                        <% if (deadlineMs) { %>Check-in window closes in<% } else { %>Check-in window — No time limit<% } %>
+                    </span>
+                    <span class="timer-digits" id="countdownDisplay">
+                        <% if (deadlineMs) { %>--:--<% } else { %>&#8734;<% } %>
+                    </span>
+                </div>
+                <% if (deadlineMs) { %>
+                <div class="timer-bar-wrap">
+                    <div class="timer-bar" id="timerBar" style="width:100%"></div>
+                </div>
+                <% } %>
+            </div>
+            <% } %>
+
+            <!-- Session Stats -->
+            <div class="stats-grid compact">
+                <div class="stat-card">
+                    <div class="stat-icon green"><i class="fas fa-user-check"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value"><%= stats.present %></span>
+                        <span class="stat-label">Present</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon red"><i class="fas fa-user-times"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value"><%= stats.absent %></span>
+                        <span class="stat-label">Absent</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon orange"><i class="fas fa-clock"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value"><%= stats.late %></span>
+                        <span class="stat-label">Late</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon gray"><i class="fas fa-users"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value"><%= stats.total %></span>
+                        <span class="stat-label">Total</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Attendance Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-clipboard-list"></i> Student Attendance List</h3>
+                    <div class="card-header-actions">
+                        <input type="text" id="searchInput" onkeyup="filterTable()"
+                            placeholder="Search student..." class="search-input-sm">
+                    </div>
+                </div>
+                <div class="card-body">
+                    <% if (records.length === 0) { %>
+                    <div class="empty-state">
+                        <i class="fas fa-user-slash"></i>
+                        <p>No students enrolled in this class</p>
+                    </div>
+                    <% } else { %>
+                    <div class="table-responsive">
+                        <table class="data-table" id="attendanceTable">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Student ID</th>
+                                    <th>Program</th>
+                                    <th>Section</th>
+                                    <th>Check-In Time</th>
+                                    <th>Status</th>
+                                    <% if (session.status === 'active') { %><th>Action</th><% } %>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% records.forEach(record => { %>
+                                <tr>
+                                    <td>
+                                        <div class="student-cell">
+                                            <div class="student-avatar-sm status-bg-<%= record.status %>">
+                                                <%= record.full_name.charAt(0) %>
+                                            </div>
+                                            <span class="student-name-sm"><%= record.full_name %></span>
+                                        </div>
+                                    </td>
+                                    <td><%= record.sid || '—' %></td>
+                                    <td><%= record.program || '—' %></td>
+                                    <td><%= record.section || '—' %></td>
+                                    <td><%= record.check_in_time ? new Date(record.check_in_time).toLocaleTimeString() : '—' %></td>
+                                    <td>
+                                        <span class="status-badge status-<%= record.status %>">
+                                            <%= record.status.charAt(0).toUpperCase() + record.status.slice(1) %>
+                                        </span>
+                                    </td>
+                                    <% if (session.status === 'active') { %>
+                                    <td>
+                                        <div class="status-actions">
+                                            <% ['present', 'absent', 'late'].forEach(function(s) { %>
+                                                <% if (record.status !== s) { %>
+                                                <form action="/teacher/attendance/update" method="POST" style="display:inline">
+                                                    <input type="hidden" name="record_id" value="<%= record.id %>">
+                                                    <input type="hidden" name="status" value="<%= s %>">
+                                                    <input type="hidden" name="session_id" value="<%= session.id %>">
+                                                    <button type="submit" class="btn-xs btn-status-<%= s %>">
+                                                        <%= s.charAt(0).toUpperCase() + s.slice(1) %>
+                                                    </button>
+                                                </form>
+                                                <% } %>
+                                            <% }); %>
+                                        </div>
+                                    </td>
+                                    <% } %>
+                                </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%# ── Countdown timer script ── only injected when session is active and has a deadline %>
+<% if (session.status === 'active' && deadlineMs) { %>
+<script>
+(function () {
+    // These are plain numbers — no string parsing, no timezone issues
+    var deadlineMs  = <%= deadlineMs %>;
+    var startedMs   = <%= startedMs || (deadlineMs - 15 * 60 * 1000) %>;
+    var totalMs     = deadlineMs - startedMs;
+
+    var display = document.getElementById('countdownDisplay');
+    var bar     = document.getElementById('timerBar');
+    var banner  = document.getElementById('timerBanner');
+    var label   = document.getElementById('timerLabel');
+    var icon    = document.getElementById('timerIcon');
+
+    var expired = false;
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function tick() {
+        var now       = Date.now();
+        var remaining = deadlineMs - now;
+
+        if (remaining <= 0) {
+            if (!expired) {
+                expired = true;
+                display.textContent = '00:00';
+                if (bar)    { bar.style.width = '0%'; bar.style.background = 'var(--red)'; }
+                if (label)  { label.textContent = 'Check-in window closed — late arrivals will be marked Late'; }
+                if (icon)   { icon.innerHTML = '<i class="fas fa-hourglass-end"></i>'; icon.style.color = 'var(--red)'; }
+                if (banner) { banner.classList.add('banner-expired'); banner.classList.remove('banner-urgent'); }
+                display.style.color = 'var(--red)';
+            }
+            // DO NOT close the session — teacher must do that manually
+            return;
+        }
+
+        var mins = Math.floor(remaining / 60000);
+        var secs = Math.floor((remaining % 60000) / 1000);
+        display.textContent = pad(mins) + ':' + pad(secs);
+
+        var pct = Math.min(100, Math.max(0, (remaining / totalMs) * 100));
+        if (bar) bar.style.width = pct + '%';
+
+        // Color shift
+        if (pct < 25) {
+            if (bar)     bar.style.background = 'var(--red)';
+            display.style.color = 'var(--red)';
+            if (banner && !banner.classList.contains('banner-urgent')) banner.classList.add('banner-urgent');
+        } else if (pct < 50) {
+            if (bar)     bar.style.background = 'var(--orange)';
+            display.style.color = 'var(--orange)';
+        } else {
+            if (bar)     bar.style.background = 'var(--green)';
+            display.style.color = 'var(--green-darker)';
+        }
+
+        setTimeout(tick, 1000);
+    }
+
+    // Start immediately
+    tick();
+})();
+</script>
+<% } %>
+
+<%- include('../partials/footer') %>

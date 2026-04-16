@@ -1,0 +1,301 @@
+<%- include('../partials/header') %>
+<% const activePage = 'classes'; %>
+
+<div class="app-layout">
+    <%- include('../partials/teacher-sidebar') %>
+
+    <div class="main-content">
+        <div class="topbar">
+            <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+            <div class="topbar-left">
+                <h1 class="page-title">My Classes</h1>
+                <span class="page-subtitle">Manage your classes and enrolled students</span>
+            </div>
+            <div class="topbar-right">
+                <button class="btn-primary" onclick="openAddModal()">
+                    <i class="fas fa-plus"></i> Add Class
+                </button>
+            </div>
+        </div>
+
+        <div class="content-body">
+            <%- include('../partials/flash') %>
+
+            <% if (classes.length === 0) { %>
+            <div class="card">
+                <div class="empty-state large">
+                    <i class="fas fa-book-open"></i>
+                    <h3>No Classes Yet</h3>
+                    <p>Create your first class to get started</p>
+                    <button class="btn-primary" onclick="openAddModal()">
+                        <i class="fas fa-plus"></i> Create Class
+                    </button>
+                </div>
+            </div>
+            <% } else { %>
+            <div class="classes-grid">
+                <% classes.forEach(function(cls) {
+                    var deadlineTimeVal = '';
+                    var deadlineDisplay = '';
+                    if (cls.checkin_deadline_time) {
+                        var t = String(cls.checkin_deadline_time);
+                        var parts = t.split(':');
+                        var hh = (parts[0] || '00').padStart(2,'0');
+                        var mm = (parts[1] || '00').padStart(2,'0');
+                        deadlineTimeVal = hh + ':' + mm;
+                        var h = parseInt(hh);
+                        var ampm = h >= 12 ? 'PM' : 'AM';
+                        var h12 = (h % 12) || 12;
+                        deadlineDisplay = h12 + ':' + mm + ' ' + ampm;
+                    }
+                %>
+                <div class="class-card">
+                    <div class="class-card-header">
+                        <div class="class-card-icon">
+                            <i class="fas fa-book"></i>
+                        </div>
+                        <div class="class-card-badge"><%= cls.subject_code || '---' %></div>
+                    </div>
+
+                    <div class="class-card-body">
+                        <h3><%= cls.class_name %></h3>
+                        <% if (cls.description) { %><p class="class-desc"><%= cls.description %></p><% } %>
+                        <div class="class-meta-list">
+                            <% if (cls.schedule) { %>
+                            <span><i class="fas fa-clock"></i> <%= cls.schedule %></span>
+                            <% } %>
+                            <% if (cls.room) { %>
+                            <span><i class="fas fa-map-marker-alt"></i> <%= cls.room %></span>
+                            <% } %>
+                            <span><i class="fas fa-users"></i> <%= cls.student_count %> students</span>
+                            <span><i class="fas fa-clipboard-list"></i> <%= cls.session_count %> sessions</span>
+                        </div>
+                        <% if (deadlineDisplay) { %>
+                        <div class="deadline-badge">
+                            <i class="fas fa-stopwatch"></i>
+                            Check-in closes at <strong><%= deadlineDisplay %></strong>
+                        </div>
+                        <% } else { %>
+                        <div class="deadline-badge deadline-badge-none">
+                            <i class="fas fa-infinity"></i>
+                            No check-in time limit
+                        </div>
+                        <% } %>
+                    </div>
+
+                    <div class="class-card-footer">
+                        <a href="/teacher/classes/<%= cls.id %>/students" class="btn-outline-sm">
+                            <i class="fas fa-users"></i> Students
+                        </a>
+                        <form action="/teacher/attendance/start-session" method="POST" style="display:inline">
+                            <input type="hidden" name="class_id" value="<%= cls.id %>">
+                            <button type="submit" class="btn-sm btn-green">
+                                <i class="fas fa-play"></i> Start
+                            </button>
+                        </form>
+                        <button class="btn-sm btn-edit-class" onclick="openEditModal(
+                            <%= cls.id %>,
+                            <%= JSON.stringify(cls.class_name) %>,
+                            <%= JSON.stringify(cls.subject_code||'') %>,
+                            <%= JSON.stringify(cls.schedule||'') %>,
+                            <%= JSON.stringify(cls.room||'') %>,
+                            <%= JSON.stringify(cls.description||'') %>,
+                            '<%= deadlineTimeVal %>'
+                        )">
+                            <i class="fas fa-pen"></i> Edit
+                        </button>
+                        <button class="btn-sm btn-delete-class" onclick="openDeleteModal(
+                            <%= cls.id %>,
+                            <%= JSON.stringify(cls.class_name) %>,
+                            <%= cls.student_count %>,
+                            <%= cls.session_count %>
+                        )">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </div>
+                </div>
+                <% }); %>
+            </div>
+            <% } %>
+        </div>
+    </div>
+</div>
+
+<!-- ===== ADD CLASS MODAL ===== -->
+<div class="modal-overlay" id="addClassModal" style="display:none">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <h3><i class="fas fa-plus-circle"></i> Create New Class</h3>
+            <button class="modal-close" onclick="closeModal('addClassModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <form action="/teacher/classes/add" method="POST" class="modal-body">
+            <div class="form-group">
+                <label>Class Name *</label>
+                <input type="text" name="class_name" placeholder="e.g., Introduction to Programming" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Subject Code</label>
+                    <input type="text" name="subject_code" placeholder="e.g., CS101">
+                </div>
+                <div class="form-group">
+                    <label>Room</label>
+                    <input type="text" name="room" placeholder="e.g., Room 301">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Schedule</label>
+                <input type="text" name="schedule" placeholder="e.g., MWF 8:00 AM - 9:30 AM">
+            </div>
+            <div class="form-group">
+                <label>
+                    <i class="fas fa-stopwatch" style="color:var(--green-dark)"></i>
+                    Check-in Closes At
+                    <span class="label-optional">(optional)</span>
+                </label>
+                <input type="time" name="checkin_deadline_time" class="time-picker-input">
+                <p class="field-hint">
+                    Students who check in <strong>after</strong> this time are marked
+                    <span class="status-badge status-late" style="font-size:11px">Late</span>.
+                    Leave blank for no time limit.
+                </p>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" rows="2" placeholder="Brief description..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-outline" onclick="closeModal('addClassModal')">Cancel</button>
+                <button type="submit" class="btn-primary"><i class="fas fa-save"></i> Create Class</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ===== EDIT CLASS MODAL ===== -->
+<div class="modal-overlay" id="editClassModal" style="display:none">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <h3><i class="fas fa-pen"></i> Edit Class</h3>
+            <button class="modal-close" onclick="closeModal('editClassModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <form action="/teacher/classes/edit" method="POST" class="modal-body">
+            <input type="hidden" name="class_id" id="edit_class_id">
+            <div class="form-group">
+                <label>Class Name *</label>
+                <input type="text" name="class_name" id="edit_class_name" placeholder="e.g., Introduction to Programming" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Subject Code</label>
+                    <input type="text" name="subject_code" id="edit_subject_code" placeholder="e.g., CS101">
+                </div>
+                <div class="form-group">
+                    <label>Room</label>
+                    <input type="text" name="room" id="edit_room" placeholder="e.g., Room 301">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Schedule</label>
+                <input type="text" name="schedule" id="edit_schedule" placeholder="e.g., MWF 8:00 AM - 9:30 AM">
+            </div>
+            <div class="form-group">
+                <label>
+                    <i class="fas fa-stopwatch" style="color:var(--green-dark)"></i>
+                    Check-in Closes At
+                    <span class="label-optional">(optional)</span>
+                </label>
+                <input type="time" name="checkin_deadline_time" id="edit_deadline_time" class="time-picker-input">
+                <p class="field-hint">
+                    Students who check in <strong>after</strong> this time are marked
+                    <span class="status-badge status-late" style="font-size:11px">Late</span>.
+                    Leave blank for no time limit.
+                </p>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" id="edit_description" rows="2" placeholder="Brief description..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-outline" onclick="closeModal('editClassModal')">Cancel</button>
+                <button type="submit" class="btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ===== DELETE MODAL ===== -->
+<div class="modal-overlay" id="deleteClassModal" style="display:none">
+    <div class="modal modal-sm">
+        <div class="modal-header">
+            <h3><i class="fas fa-trash"></i> Delete Class</h3>
+            <button class="modal-close" onclick="closeModal('deleteClassModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="delete-warning">
+                <div class="delete-warning-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                <p>Are you sure you want to delete <strong id="delete_class_name_display"></strong>?</p>
+                <div id="delete_impact"></div>
+                <p class="delete-note">This action <strong>cannot be undone</strong>. All enrolled students, attendance sessions, and records will be permanently removed.</p>
+            </div>
+        </div>
+        <form action="/teacher/classes/delete" method="POST">
+            <input type="hidden" name="class_id" id="delete_class_id">
+            <div class="modal-footer">
+                <button type="button" class="btn-outline" onclick="closeModal('deleteClassModal')">Cancel</button>
+                <button type="submit" class="btn-danger"><i class="fas fa-trash"></i> Yes, Delete</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function closeModal(id) {
+    document.getElementById(id).style.display = 'none';
+}
+
+function openAddModal() {
+    document.getElementById('addClassModal').style.display = 'flex';
+}
+
+function openEditModal(id, name, code, schedule, room, description, deadlineTime) {
+    document.getElementById('edit_class_id').value       = id;
+    document.getElementById('edit_class_name').value     = name;
+    document.getElementById('edit_subject_code').value   = code;
+    document.getElementById('edit_schedule').value       = schedule;
+    document.getElementById('edit_room').value           = room;
+    document.getElementById('edit_description').value    = description;
+    document.getElementById('edit_deadline_time').value  = deadlineTime;
+    document.getElementById('editClassModal').style.display = 'flex';
+}
+
+function openDeleteModal(id, name, studentCount, sessionCount) {
+    document.getElementById('delete_class_id').value                 = id;
+    document.getElementById('delete_class_name_display').textContent = name;
+
+    var impact = '';
+    if (studentCount > 0) {
+        impact += '<span class="impact-item"><i class="fas fa-users"></i> ' + studentCount + ' enrolled student' + (studentCount !== 1 ? 's' : '') + '</span>';
+    }
+    if (sessionCount > 0) {
+        impact += '<span class="impact-item"><i class="fas fa-clipboard-list"></i> ' + sessionCount + ' attendance session' + (sessionCount !== 1 ? 's' : '') + '</span>';
+    }
+    document.getElementById('delete_impact').innerHTML = impact ? '<div class="impact-list">' + impact + '</div>' : '';
+    document.getElementById('deleteClassModal').style.display = 'flex';
+}
+
+// Close modal when clicking the dark overlay background
+document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+    overlay.addEventListener('click', function(e) {
+        if (e.target === overlay) overlay.style.display = 'none';
+    });
+});
+</script>
+
+<%- include('../partials/footer') %>

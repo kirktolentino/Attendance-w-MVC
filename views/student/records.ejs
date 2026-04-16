@@ -1,0 +1,123 @@
+<%- include('../partials/header') %>
+<% const activePage = 'records'; %>
+
+<div class="app-layout">
+    <%- include('../partials/student-sidebar') %>
+
+    <div class="main-content">
+        <div class="topbar">
+            <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+            <div class="topbar-left">
+                <h1 class="page-title">My Attendance Records</h1>
+                <span class="page-subtitle">View your complete attendance history</span>
+            </div>
+        </div>
+
+        <div class="content-body">
+            <%- include('../partials/flash') %>
+
+            <!-- Summary -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon green"><i class="fas fa-check"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value"><%= stats.present_count || 0 %></span>
+                        <span class="stat-label">Present</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon red"><i class="fas fa-times"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value"><%= stats.absent_count || 0 %></span>
+                        <span class="stat-label">Absent</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon orange"><i class="fas fa-clock"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value"><%= stats.late_count || 0 %></span>
+                        <span class="stat-label">Late</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green"><i class="fas fa-percentage"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value"><%= attendanceRate %>%</span>
+                        <span class="stat-label">Attendance Rate</span>
+                        <span style="font-size:10px;color:var(--text-muted);margin-top:2px;display:block;">Late counts as present</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-list-alt"></i> Attendance History</h3>
+                    <div class="filter-row">
+                        <form action="/student/records" method="GET" class="filter-form">
+                            <input type="text" name="search" placeholder="Search class or code…"
+                                class="filter-input" value="<%= filters.search || '' %>"
+                                style="min-width:160px;">
+                            <select name="class_id" class="filter-input" onchange="this.form.submit()">
+                                <option value="">All Classes</option>
+                                <% myClasses.forEach(c => { %>
+                                <option value="<%= c.id %>" <%= filters.class_id == c.id ? 'selected' : '' %>><%= c.class_name %></option>
+                                <% }) %>
+                            </select>
+                            <select name="status" class="filter-input" onchange="this.form.submit()">
+                                <option value="">All Status</option>
+                                <option value="present" <%= filters.status === 'present' ? 'selected' : '' %>>Present</option>
+                                <option value="absent" <%= filters.status === 'absent' ? 'selected' : '' %>>Absent</option>
+                                <option value="late" <%= filters.status === 'late' ? 'selected' : '' %>>Late</option>
+                            </select>
+                            <button type="submit" class="btn-primary-sm" style="white-space:nowrap;">
+                                <i class="fas fa-search"></i> Search
+                            </button>
+                            <% if (filters.search || filters.class_id || filters.status) { %>
+                            <a href="/student/records" class="btn-outline-sm" style="white-space:nowrap;">
+                                <i class="fas fa-times"></i> Clear
+                            </a>
+                            <% } %>
+                        </form>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <% if (attendanceRecords.length === 0) { %>
+                    <div class="empty-state">
+                        <i class="fas fa-clipboard-list"></i>
+                        <p>No attendance records found</p>
+                    </div>
+                    <% } else { %>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Subject</th>
+                                    <th>Code</th>
+                                    <th>Teacher</th>
+                                    <th>Date</th>
+                                    <th>Check-In Time</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% attendanceRecords.forEach(r => { %>
+                                <tr>
+                                    <td><strong><%= r.class_name %></strong></td>
+                                    <td><span class="code-pill"><%= r.subject_code || '—' %></span></td>
+                                    <td><%= r.teacher_name %></td>
+                                    <td><%= new Date(r.session_date).toLocaleDateString('en-US', {year:'numeric',month:'short',day:'numeric'}) %></td>
+                                    <td><%= r.check_in_time ? new Date(r.check_in_time).toLocaleTimeString() : '—' %></td>
+                                    <td><span class="status-badge status-<%= r.status %>"><%= r.status.charAt(0).toUpperCase() + r.status.slice(1) %></span></td>
+                                </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,7 @@
+<% if (flash) { %>
+<div class="alert alert-<%= flash.type %>" id="flashMessage">
+    <i class="fas fa-<%= flash.type === 'success' ? 'check-circle' : flash.type === 'error' ? 'exclamation-circle' : 'info-circle' %>"></i>
+    <span><%= flash.message %></span>
+    <button class="alert-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>
+</div>
+<% } %>

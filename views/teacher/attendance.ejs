@@ -1,0 +1,163 @@
+<%- include('../partials/header') %>
+<% const activePage = 'attendance'; %>
+
+<div class="app-layout">
+    <%- include('../partials/teacher-sidebar') %>
+
+    <div class="main-content">
+        <div class="topbar">
+            <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+            <div class="topbar-left">
+                <h1 class="page-title">Attendance Management</h1>
+                <span class="page-subtitle">Manage and track attendance sessions</span>
+            </div>
+            <div class="topbar-right">
+                <button class="btn-primary" onclick="document.getElementById('startSessionModal').style.display='flex'">
+                    <i class="fas fa-play"></i> Start Session
+                </button>
+            </div>
+        </div>
+
+        <div class="content-body">
+            <%- include('../partials/flash') %>
+
+            <!-- Active Sessions -->
+            <% if (activeSessions.length > 0) { %>
+            <div class="section-title">
+                <h3><i class="fas fa-broadcast-tower"></i> Active Sessions</h3>
+            </div>
+            <div class="sessions-grid">
+                <% activeSessions.forEach(session => { %>
+                <div class="session-card active-session">
+                    <div class="session-card-header">
+                        <div>
+                            <span class="session-card-class"><%= session.class_name %></span>
+                            <span class="session-card-code"><%= session.subject_code %></span>
+                        </div>
+                        <span class="badge badge-active pulse">LIVE</span>
+                    </div>
+                    <div class="session-code-box">
+                        <span class="code-label">Session Code</span>
+                        <span class="code-value"><%= session.session_code %></span>
+                    </div>
+                    <div class="session-progress">
+                        <div class="progress-bar-full">
+                            <div class="progress-fill" style="width: <%= session.total_students > 0 ? Math.round((session.present_count / session.total_students) * 100) : 0 %>%"></div>
+                        </div>
+                        <span class="progress-text"><%= session.present_count %> / <%= session.total_students %> present</span>
+                    </div>
+                    <div class="session-card-actions">
+                        <a href="/teacher/attendance/session/<%= session.id %>" class="btn-primary btn-sm">
+                            <i class="fas fa-clipboard-list"></i> Manage
+                        </a>
+                        <form action="/teacher/attendance/end-session" method="POST" style="display:inline" onsubmit="return confirm('End session?')">
+                            <input type="hidden" name="session_id" value="<%= session.id %>">
+                            <button type="submit" class="btn-danger btn-sm"><i class="fas fa-stop"></i> End</button>
+                        </form>
+                    </div>
+                </div>
+                <% }) %>
+            </div>
+            <% } %>
+
+            <!-- Filter -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h3><i class="fas fa-history"></i> Session History</h3>
+                    <div class="filter-row">
+                        <form action="/teacher/attendance" method="GET" class="filter-form">
+                            <input type="date" name="date" value="<%= filters.date || '' %>" class="filter-input">
+                            <select name="class_id" class="filter-input">
+                                <option value="">All Classes</option>
+                                <% teacherClasses.forEach(c => { %>
+                                <option value="<%= c.id %>" <%= filters.class_id == c.id ? 'selected' : '' %>><%= c.class_name %></option>
+                                <% }) %>
+                            </select>
+                            <button type="submit" class="btn-outline-sm"><i class="fas fa-filter"></i> Filter</button>
+                            <a href="/teacher/attendance" class="btn-outline-sm"><i class="fas fa-times"></i> Clear</a>
+                        </form>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <% if (sessionHistory.length === 0) { %>
+                    <div class="empty-state">
+                        <i class="fas fa-clipboard-list"></i>
+                        <p>No session history found</p>
+                    </div>
+                    <% } else { %>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Class</th>
+                                    <th>Date</th>
+                                    <th>Session Code</th>
+                                    <th>Present</th>
+                                    <th>Total</th>
+                                    <th>Rate</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% sessionHistory.forEach(s => { %>
+                                <% const rate = s.total_count > 0 ? Math.round((s.present_count / s.total_count) * 100) : 0; %>
+                                <tr>
+                                    <td><strong><%= s.class_name %></strong><br><small><%= s.subject_code %></small></td>
+                                    <td><%= new Date(s.session_date).toLocaleDateString() %></td>
+                                    <td><span class="code-pill"><%= s.session_code %></span></td>
+                                    <td><span class="text-green"><%= s.present_count %></span></td>
+                                    <td><%= s.total_count %></td>
+                                    <td>
+                                        <div class="rate-cell">
+                                            <div class="mini-progress">
+                                                <div class="mini-fill" style="width: <%= rate %>%"></div>
+                                            </div>
+                                            <span><%= rate %>%</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <a href="/teacher/attendance/session/<%= s.id %>" class="btn-xs btn-green">
+                                            <i class="fas fa-eye"></i> View
+                                        </a>
+                                    </td>
+                                </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Start Session Modal -->
+<div class="modal-overlay" id="startSessionModal" style="display:none">
+    <div class="modal">
+        <div class="modal-header">
+            <h3><i class="fas fa-play-circle"></i> Start Attendance Session</h3>
+            <button class="modal-close" onclick="document.getElementById('startSessionModal').style.display='none'">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <form action="/teacher/attendance/start-session" method="POST" class="modal-body">
+            <div class="form-group">
+                <label>Select Class *</label>
+                <select name="class_id" required>
+                    <option value="">-- Choose a class --</option>
+                    <% teacherClasses.forEach(c => { %>
+                    <option value="<%= c.id %>"><%= c.class_name %> (<%= c.subject_code || 'No code' %>)</option>
+                    <% }) %>
+                </select>
+            </div>
+            <p class="modal-info"><i class="fas fa-info-circle"></i> A 4-digit session code will be generated automatically for students to check in.</p>
+            <div class="modal-footer">
+                <button type="button" class="btn-outline" onclick="document.getElementById('startSessionModal').style.display='none'">Cancel</button>
+                <button type="submit" class="btn-primary"><i class="fas fa-play"></i> Start Session</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

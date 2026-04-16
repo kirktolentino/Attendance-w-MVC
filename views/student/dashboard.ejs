@@ -1,0 +1,538 @@
+<%- include('../partials/header') %>
+<% const activePage = 'dashboard'; %>
+
+<style>
+/* ── Dashboard-scoped animations & enhancements ── */
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes countUp {
+    from { opacity: 0; transform: scale(0.7); }
+    to   { opacity: 1; transform: scale(1); }
+}
+@keyframes ringFill {
+    from { stroke-dashoffset: 220; }
+}
+@keyframes shimmer {
+    0%   { background-position: -400px 0; }
+    100% { background-position:  400px 0; }
+}
+@keyframes pulse-dot {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0.5); }
+    50%       { box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+}
+
+/* Staggered entrance for stat cards */
+.sd-stat { animation: fadeUp .35s ease both; }
+.sd-stat:nth-child(1) { animation-delay: .04s; }
+.sd-stat:nth-child(2) { animation-delay: .10s; }
+.sd-stat:nth-child(3) { animation-delay: .16s; }
+.sd-stat:nth-child(4) { animation-delay: .22s; }
+
+.sd-panel { animation: fadeUp .4s ease both; }
+.sd-panel:nth-child(1) { animation-delay: .28s; }
+.sd-panel:nth-child(2) { animation-delay: .34s; }
+.sd-panel-full { animation: fadeUp .4s ease both; animation-delay: .40s; }
+
+/* Stat card redesign */
+.sd-stat {
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    border: 1px solid var(--border);
+    transition: transform .2s, box-shadow .2s;
+    cursor: default;
+    position: relative;
+    overflow: hidden;
+}
+.sd-stat::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 0;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(34,197,94,.04), transparent 60%);
+    pointer-events: none;
+}
+.sd-stat:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,.09); }
+
+.sd-stat-icon {
+    width: 46px; height: 46px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px; flex-shrink: 0;
+}
+.sd-stat-icon.g  { background: #dcfce7; color: #15803d; }
+.sd-stat-icon.r  { background: #fee2e2; color: #dc2626; }
+.sd-stat-icon.o  { background: #fed7aa; color: #c2410c; }
+.sd-stat-icon.b  { background: #dbeafe; color: #1d4ed8; }
+
+.sd-stat-val {
+    font-size: 30px; font-weight: 800; line-height: 1;
+    color: var(--text-primary);
+    animation: countUp .4s cubic-bezier(.22,1,.36,1) both;
+}
+.sd-stat-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; margin-top: 2px; }
+
+/* Attendance ring */
+.sd-ring-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.sd-ring { position: relative; width: 52px; height: 52px; flex-shrink: 0; }
+.sd-ring svg { transform: rotate(-90deg); }
+.sd-ring-track { fill: none; stroke: #e5e7eb; stroke-width: 5; }
+.sd-ring-fill  {
+    fill: none; stroke: var(--green); stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 220;
+    animation: ringFill .8s cubic-bezier(.22,1,.36,1) .3s both;
+    transition: stroke-dashoffset .6s ease;
+}
+.sd-ring-pct {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; color: var(--green-darker);
+}
+
+/* Grid */
+.sd-stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+}
+.sd-main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 18px;
+}
+
+/* Panel card */
+.sd-panel {
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+}
+.sd-panel-full {
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    overflow: hidden;
+}
+
+.sd-panel-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid #f3f4f6;
+}
+.sd-panel-head h3 {
+    font-size: 14px; font-weight: 700; color: var(--text-primary);
+    display: flex; align-items: center; gap: 7px;
+}
+.sd-panel-head h3 i { color: var(--green-dark); font-size: 13px; }
+.sd-panel-body { padding: 14px 18px; flex: 1; }
+
+/* Today's class rows */
+.sd-class-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f9fafb;
+    transition: background .15s;
+}
+.sd-class-row:last-child { border-bottom: none; }
+.sd-class-row:hover { background: #f9fafb; margin: 0 -18px; padding: 10px 18px; border-radius: 8px; }
+
+.sd-class-dot {
+    width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+}
+.sd-class-dot.present { background: var(--green); animation: pulse-dot 2s infinite; }
+.sd-class-dot.late    { background: var(--orange); }
+.sd-class-dot.absent  { background: var(--red); }
+.sd-class-dot.none    { background: #d1d5db; }
+
+.sd-class-info { flex: 1; min-width: 0; }
+.sd-class-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-class-sub  { font-size: 11px; color: var(--text-secondary); display: flex; align-items: center; gap: 4px; margin-top: 1px; }
+.sd-class-sub i { font-size: 10px; }
+
+/* Check-in widget */
+.sd-checkin-inner {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 14px; padding: 8px 0;
+}
+.sd-checkin-icon {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; color: var(--green-darker);
+}
+.sd-checkin-label { font-size: 13px; color: var(--text-secondary); text-align: center; line-height: 1.5; }
+.sd-code-row {
+    display: flex; gap: 8px; width: 100%;
+}
+.sd-code-input {
+    flex: 1; padding: 10px 14px;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    font-size: 22px; font-weight: 800; text-align: center;
+    color: var(--green-darker); letter-spacing: 6px;
+    transition: border-color .2s, box-shadow .2s;
+    background: #f9fafb;
+}
+.sd-code-input:focus {
+    outline: none; background: #fff;
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(34,197,94,.12);
+}
+.sd-code-input::placeholder { color: #d1d5db; letter-spacing: 4px; }
+.sd-submit-btn {
+    padding: 10px 18px;
+    background: linear-gradient(135deg, var(--green), var(--green-dark));
+    color: #fff; border: none; border-radius: 8px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    transition: transform .15s, box-shadow .15s;
+    white-space: nowrap;
+}
+.sd-submit-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(22,163,74,.35); }
+
+/* Recent records table */
+.sd-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sd-table th {
+    padding: 9px 12px; text-align: left;
+    font-size: 10.5px; font-weight: 700; color: var(--text-secondary);
+    text-transform: uppercase; letter-spacing: .5px;
+    background: #fafafa; border-bottom: 1px solid var(--border);
+}
+.sd-table td { padding: 11px 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+.sd-table tbody tr:last-child td { border-bottom: none; }
+.sd-table tbody tr { transition: background .12s; }
+.sd-table tbody tr:hover { background: #f9fafb; }
+
+.sd-subject-name { font-weight: 600; color: var(--text-primary); }
+.sd-subject-code { font-size: 11px; color: var(--text-muted); }
+
+.sd-badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 700; text-transform: capitalize;
+}
+.sd-badge.present { background: #dcfce7; color: #15803d; }
+.sd-badge.absent  { background: #fee2e2; color: #dc2626; }
+.sd-badge.late    { background: #fed7aa; color: #c2410c; }
+
+/* Welcome bar */
+.sd-welcome {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; gap: 12px; flex-wrap: wrap;
+}
+.sd-welcome-text h2 { font-size: 20px; font-weight: 800; color: var(--text-primary); }
+.sd-welcome-text p  { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+.sd-rate-pill {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 16px;
+    background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+    border: 1px solid #bbf7d0; border-radius: 40px;
+}
+.sd-rate-label { font-size: 12px; color: var(--green-darker); font-weight: 600; }
+
+/* Pulse-btn for check-in */
+.sd-pulse {
+    animation: pulse-dot 1.8s infinite;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .sd-stats-row { grid-template-columns: repeat(2,1fr); }
+    .sd-main-grid  { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+    .sd-stats-row { grid-template-columns: repeat(2,1fr); gap: 10px; }
+}
+</style>
+
+<div class="app-layout">
+    <%- include('../partials/student-sidebar') %>
+
+    <div class="main-content">
+        <div class="topbar">
+            <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+            <div class="topbar-left">
+                <h1 class="page-title">Dashboard</h1>
+                <span class="page-subtitle">
+                    <%= new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}) %>
+                </span>
+            </div>
+            <div class="topbar-right">
+                <!-- intentionally minimal -->
+            </div>
+        </div>
+
+        <div class="content-body">
+            <%- include('../partials/flash') %>
+
+            <%
+                var rateColor = attendanceRate >= 90 ? '#15803d'
+                              : attendanceRate >= 75 ? '#c2410c'
+                              : '#dc2626';
+                var circumference = 220;
+                var offset = circumference - (attendanceRate / 100) * circumference;
+            %>
+
+            <!-- Profile completion prompt -->
+            <% if (!user.profileComplete) { %>
+            <div style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1px solid #fcd34d;border-radius:12px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;gap:12px;animation:fadeUp .3s ease both;">
+                <i class="fas fa-exclamation-circle" style="color:#d97706;font-size:18px;flex-shrink:0;"></i>
+                <div style="flex:1;">
+                    <div style="font-weight:700;font-size:13px;color:#92400e;">Complete your profile</div>
+                    <div style="font-size:12px;color:#b45309;margin-top:2px;">Add your student ID, program, and year level so teachers can identify you.</div>
+                </div>
+                <a href="/student/profile" style="padding:7px 14px;background:#f59e0b;color:#fff;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;flex-shrink:0;">
+                    Update Now
+                </a>
+            </div>
+            <% } %>
+
+            <!-- Welcome bar -->
+            <div class="sd-welcome" style="animation: fadeUp .3s ease both;">
+                <div class="sd-welcome-text">
+                    <h2>Welcome back, <%= (student.full_name || user.name).split(' ')[0] %>! 👋</h2>
+                    <p>Here's your attendance overview for this semester.</p>
+                </div>
+                <div class="sd-rate-pill">
+                    <div class="sd-ring">
+                        <svg width="52" height="52" viewBox="0 0 52 52">
+                            <circle class="sd-ring-track" cx="26" cy="26" r="21"/>
+                            <circle class="sd-ring-fill"  cx="26" cy="26" r="21"
+                                style="stroke-dashoffset:<%= offset %>; stroke:<%= rateColor %>"/>
+                        </svg>
+                        <div class="sd-ring-pct" style="color:<%= rateColor %>"><%= attendanceRate %>%</div>
+                    </div>
+                    <div>
+                        <div class="sd-rate-label" style="color:<%= rateColor %>">Attendance Rate</div>
+                        <div style="font-size:11px;color:var(--text-muted)">
+                            <% if (attendanceRate >= 90) { %>Excellent<% } else if (attendanceRate >= 75) { %>Good — keep it up<% } else { %>Needs improvement<% } %>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stat cards -->
+            <div class="sd-stats-row">
+                <div class="sd-stat">
+                    <div class="sd-stat-icon g"><i class="fas fa-user-check"></i></div>
+                    <div>
+                        <div class="sd-stat-val"><%= stats.present_count || 0 %></div>
+                        <div class="sd-stat-label">Present</div>
+                    </div>
+                </div>
+                <div class="sd-stat">
+                    <div class="sd-stat-icon r"><i class="fas fa-user-times"></i></div>
+                    <div>
+                        <div class="sd-stat-val"><%= stats.absent_count || 0 %></div>
+                        <div class="sd-stat-label">Absent</div>
+                    </div>
+                </div>
+                <div class="sd-stat">
+                    <div class="sd-stat-icon o"><i class="fas fa-clock"></i></div>
+                    <div>
+                        <div class="sd-stat-val"><%= stats.late_count || 0 %></div>
+                        <div class="sd-stat-label">Late</div>
+                    </div>
+                </div>
+                <div class="sd-stat">
+                    <div class="sd-stat-icon b"><i class="fas fa-calendar-alt"></i></div>
+                    <div>
+                        <div class="sd-stat-val"><%= (stats.present_count||0) + (stats.absent_count||0) + (stats.late_count||0) %></div>
+                        <div class="sd-stat-label">Total Sessions</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main grid: Today's Classes + Quick Check-In -->
+            <div class="sd-main-grid">
+
+                <!-- Today's Classes -->
+                <div class="sd-panel">
+                    <div class="sd-panel-head">
+                        <h3><i class="fas fa-calendar-day"></i> Today's Classes</h3>
+                        <a href="/student/checkin" class="btn-primary-sm">
+                            <i class="fas fa-qrcode"></i> Check-In
+                        </a>
+                    </div>
+                    <div class="sd-panel-body">
+                        <% if (todayClasses.length === 0) { %>
+                        <div style="text-align:center;padding:32px 0;color:var(--text-muted);">
+                            <i class="fas fa-calendar-check" style="font-size:32px;margin-bottom:10px;display:block;opacity:.4"></i>
+                            <span style="font-size:13px;">No classes scheduled today</span>
+                        </div>
+                        <% } else { %>
+                        <% todayClasses.forEach(function(cls) { %>
+                        <div class="sd-class-row">
+                            <div class="sd-class-dot <%= cls.today_status || 'none' %>"></div>
+                            <div class="sd-class-info">
+                                <div class="sd-class-name"><%= cls.class_name %></div>
+                                <div class="sd-class-sub">
+                                    <i class="fas fa-chalkboard-teacher"></i> <%= cls.teacher_name %>
+                                    <% if (cls.schedule) { %>&nbsp;·&nbsp;<i class="fas fa-clock"></i> <%= cls.schedule %><% } %>
+                                </div>
+                            </div>
+                            <div style="flex-shrink:0">
+                                <% if (cls.today_status === 'present') { %>
+                                <span class="sd-badge present"><i class="fas fa-check" style="margin-right:4px;font-size:9px"></i>Present</span>
+                                <% } else if (cls.today_status === 'late') { %>
+                                <span class="sd-badge late"><i class="fas fa-clock" style="margin-right:4px;font-size:9px"></i>Late</span>
+                                <% } else if (cls.active_session_id) { %>
+                                <a href="/student/checkin"
+                                   style="display:inline-flex;align-items:center;gap:5px;padding:5px 12px;background:var(--green);color:#fff;border-radius:20px;font-size:11px;font-weight:700;text-decoration:none;animation:pulse-dot 1.8s infinite;">
+                                    <i class="fas fa-qrcode"></i> Check In
+                                </a>
+                                <% } else { %>
+                                <span style="font-size:11px;color:var(--text-muted);padding:4px 8px;background:#f3f4f6;border-radius:20px;">Upcoming</span>
+                                <% } %>
+                            </div>
+                        </div>
+                        <% }); %>
+                        <% } %>
+                    </div>
+                </div>
+
+                <!-- Quick Check-In -->
+                <div class="sd-panel">
+                    <div class="sd-panel-head">
+                        <h3><i class="fas fa-qrcode"></i> Quick Check-In</h3>
+                    </div>
+                    <div class="sd-panel-body">
+                        <div class="sd-checkin-inner">
+                            <div class="sd-checkin-icon"><i class="fas fa-clipboard-check"></i></div>
+                            <div class="sd-checkin-label">Enter the 4-digit code from your teacher to record attendance.</div>
+                            <form action="/student/checkin" method="POST" style="width:100%">
+                                <div class="sd-code-row">
+                                    <input type="text" name="session_code"
+                                        maxlength="4" inputmode="numeric"
+                                        placeholder="0000"
+                                        class="sd-code-input"
+                                        required
+                                        oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+                                    <button type="submit" class="sd-submit-btn">
+                                        <i class="fas fa-check-circle"></i> Go
+                                    </button>
+                                </div>
+                            </form>
+                            <div style="width:100%;padding-top:12px;border-top:1px solid #f3f4f6;">
+                                <p style="font-size:11px;color:var(--text-muted);display:flex;align-items:flex-start;gap:6px;">
+                                    <i class="fas fa-info-circle" style="margin-top:1px;color:var(--green-dark)"></i>
+                                    On-time check-ins are marked <strong style="color:var(--green-darker)">Present</strong>.
+                                    Late arrivals are marked <strong style="color:var(--orange)">Late</strong>.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Per-class Attendance Rates -->
+            <% if (classRates && classRates.length > 0) { %>
+            <div class="sd-panel-full" style="margin-bottom:18px;">
+                <div class="sd-panel-head">
+                    <h3><i class="fas fa-chart-bar"></i> Attendance by Class</h3>
+                    <a href="/student/classes" class="btn-outline-sm">View Classes</a>
+                </div>
+                <div style="padding:6px 18px 14px;">
+                    <% classRates.forEach(function(cls) {
+                        var total = parseInt(cls.total) || 0;
+                        var attended = parseInt(cls.attended) || 0;
+                        var rate = total > 0 ? Math.round((attended / total) * 100) : 0;
+                        var rateColor = rate >= 90 ? '#15803d' : rate >= 75 ? '#c2410c' : rate > 0 ? '#dc2626' : '#9ca3af';
+                        var barColor = rate >= 90 ? '#16a34a' : rate >= 75 ? '#ea580c' : rate > 0 ? '#dc2626' : '#e5e7eb';
+                    %>
+                    <div style="padding:10px 0;border-bottom:1px solid #f3f4f6;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:10px;">
+                            <div style="flex:1;min-width:0;">
+                                <span style="font-size:13px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;">
+                                    <%= cls.class_name %>
+                                </span>
+                                <span style="font-size:11px;color:var(--text-muted);">
+                                    <%= cls.subject_code || '' %>
+                                    <% if (total > 0) { %>· <%= attended %>/<%= total %> sessions attended<% } else { %>· No sessions yet<% } %>
+                                </span>
+                            </div>
+                            <span style="font-size:14px;font-weight:800;color:<%= rateColor %>;flex-shrink:0;"><%= rate %>%</span>
+                        </div>
+                        <div style="height:7px;background:#f3f4f6;border-radius:10px;overflow:hidden;">
+                            <div style="height:100%;width:<%= rate %>%;background:<%= barColor %>;border-radius:10px;transition:width .6s ease;"></div>
+                        </div>
+                        <div style="display:flex;gap:10px;margin-top:6px;">
+                            <span style="font-size:10.5px;color:#15803d;font-weight:600;"><i class="fas fa-check"></i> <%= cls.present_count %> present</span>
+                            <span style="font-size:10.5px;color:#c2410c;font-weight:600;"><i class="fas fa-clock"></i> <%= cls.late_count %> late</span>
+                            <span style="font-size:10.5px;color:#dc2626;font-weight:600;"><i class="fas fa-times"></i> <%= cls.absent_count %> absent</span>
+                        </div>
+                    </div>
+                    <% }); %>
+                </div>
+            </div>
+            <% } %>
+
+            <!-- Recent Attendance -->
+            <div class="sd-panel-full">
+                <div class="sd-panel-head">
+                    <h3><i class="fas fa-history"></i> Recent Attendance</h3>
+                    <a href="/student/records" class="btn-outline-sm">View All</a>
+                </div>
+                <% if (recentRecords.length === 0) { %>
+                <div style="text-align:center;padding:40px;color:var(--text-muted);">
+                    <i class="fas fa-clipboard" style="font-size:32px;margin-bottom:10px;display:block;opacity:.4"></i>
+                    <span style="font-size:13px;">No attendance records yet</span>
+                </div>
+                <% } else { %>
+                <div style="overflow-x:auto">
+                    <table class="sd-table">
+                        <thead>
+                            <tr>
+                                <th>Subject</th>
+                                <th>Teacher</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% recentRecords.forEach(function(r) { %>
+                            <tr>
+                                <td>
+                                    <div class="sd-subject-name"><%= r.class_name %></div>
+                                    <div class="sd-subject-code"><%= r.subject_code %></div>
+                                </td>
+                                <td style="color:var(--text-secondary);font-size:13px"><%= r.teacher_name %></td>
+                                <td style="color:var(--text-secondary);font-size:13px;white-space:nowrap">
+                                    <%= new Date(r.session_date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) %>
+                                </td>
+                                <td>
+                                    <span class="sd-badge <%= r.status %>">
+                                        <% if (r.status==='present') { %><i class="fas fa-check" style="margin-right:3px;font-size:9px"></i>
+                                        <% } else if (r.status==='late') { %><i class="fas fa-clock" style="margin-right:3px;font-size:9px"></i>
+                                        <% } else { %><i class="fas fa-times" style="margin-right:3px;font-size:9px"></i><% } %>
+                                        <%= r.status.charAt(0).toUpperCase() + r.status.slice(1) %>
+                                    </span>
+                                </td>
+                            </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+                <% } %>
+            </div>
+
+        </div><!-- /content-body -->
+    </div><!-- /main-content -->
+</div><!-- /app-layout -->
+
+<%- include('../partials/footer') %>

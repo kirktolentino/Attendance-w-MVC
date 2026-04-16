@@ -1,0 +1,71 @@
+<div class="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-logo">
+            <i class="fas fa-graduation-cap"></i>
+        </div>
+        <div class="brand-text">
+            <span class="brand-name">EduAttend</span>
+            <span class="brand-role">Teacher Portal</span>
+        </div>
+    </div>
+    
+    <div class="sidebar-user">
+        <a href="/teacher/profile" class="sidebar-avatar-link">
+            <% if (user.avatar) { %>
+            <img src="<%= user.avatar %>" class="sidebar-avatar-img" alt="<%= user.name %>">
+            <% } else { %>
+            <div class="user-avatar">
+                <i class="fas fa-chalkboard-teacher"></i>
+            </div>
+            <% } %>
+        </a>
+        <div class="user-info">
+            <span class="user-name"><%= user.name %></span>
+            <span class="user-email"><%= user.email %></span>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <ul>
+            <li class="<%= typeof activePage !== 'undefined' && activePage === 'dashboard' ? 'active' : '' %>">
+                <a href="/teacher/dashboard">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li class="<%= typeof activePage !== 'undefined' && activePage === 'classes' ? 'active' : '' %>">
+                <a href="/teacher/classes">
+                    <i class="fas fa-book-open"></i>
+                    <span>My Classes</span>
+                </a>
+            </li>
+            <li class="<%= typeof activePage !== 'undefined' && activePage === 'attendance' ? 'active' : '' %>">
+                <a href="/teacher/attendance">
+                    <i class="fas fa-clipboard-check"></i>
+                    <span>Attendance</span>
+                </a>
+            </li>
+            <li class="<%= typeof activePage !== 'undefined' && activePage === 'reports' ? 'active' : '' %>">
+                <a href="/teacher/reports">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Reports</span>
+                </a>
+            </li>
+            <li class="<%= typeof activePage !== 'undefined' && activePage === 'profile' ? 'active' : '' %>">
+                <a href="/teacher/profile">
+                    <i class="fas fa-user-cog"></i>
+                    <span>Profile</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+        <a href="/auth/logout" class="logout-btn">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Logout</span>
+        </a>
+    </div>
+</div>
+
+<div class="mobile-overlay" id="mobileOverlay" onclick="toggleSidebar()"></div>

@@ -1,0 +1,271 @@
+<%- include('../partials/header') %>
+<% const activePage = 'classes'; %>
+
+<style>
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.mc-card {
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    overflow: hidden;
+    animation: fadeUp .35s ease both;
+    transition: transform .2s, box-shadow .2s;
+}
+.mc-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,.09); }
+
+.mc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+.mc-header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid #f3f4f6;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+}
+.mc-subject-code {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px;
+    color: var(--green-darker); background: #dcfce7; padding: 3px 8px; border-radius: 20px;
+    display: inline-block; margin-bottom: 6px;
+}
+.mc-class-name {
+    font-size: 15px; font-weight: 800; color: var(--text-primary); line-height: 1.3;
+}
+.mc-teacher {
+    font-size: 12px; color: var(--text-secondary); margin-top: 4px;
+    display: flex; align-items: center; gap: 5px;
+}
+
+.mc-body { padding: 14px 20px; }
+
+.mc-meta-row {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+}
+.mc-meta {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 12px; color: var(--text-secondary);
+    background: #f9fafb; border: 1px solid #f3f4f6;
+    border-radius: 20px; padding: 4px 10px;
+}
+.mc-meta i { font-size: 11px; color: var(--green-dark); }
+.mc-meta.empty { display: none; }
+
+/* Rate ring */
+.mc-rate-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 0 0;
+    border-top: 1px solid #f3f4f6;
+}
+.mc-ring { position: relative; width: 44px; height: 44px; flex-shrink: 0; }
+.mc-ring svg { transform: rotate(-90deg); }
+.mc-ring-track { fill: none; stroke: #e5e7eb; stroke-width: 4.5; }
+.mc-ring-fill  {
+    fill: none; stroke-width: 4.5; stroke-linecap: round;
+    stroke-dasharray: 120;
+    transition: stroke-dashoffset .6s ease;
+}
+.mc-ring-pct {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 800;
+}
+
+.mc-rate-info { flex: 1; }
+.mc-rate-label { font-size: 12px; font-weight: 700; color: var(--text-primary); }
+.mc-rate-sub   { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+.mc-pills { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.mc-pill {
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px;
+    display: inline-flex; align-items: center; gap: 4px;
+}
+.mc-pill.present { background: #dcfce7; color: #15803d; }
+.mc-pill.absent  { background: #fee2e2; color: #dc2626; }
+.mc-pill.late    { background: #fed7aa; color: #c2410c; }
+.mc-pill.none    { background: #f3f4f6; color: var(--text-muted); }
+
+.mc-action {
+    margin-top: 12px;
+    display: flex; gap: 8px;
+}
+.mc-action a {
+    flex: 1; text-align: center; padding: 8px;
+    border-radius: 8px; font-size: 12px; font-weight: 700;
+    text-decoration: none; transition: all .15s;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+}
+.mc-btn-primary {
+    background: linear-gradient(135deg, var(--green), var(--green-dark));
+    color: #fff;
+}
+.mc-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(22,163,74,.3); }
+.mc-btn-outline {
+    background: #f9fafb; border: 1px solid var(--border); color: var(--text-secondary);
+}
+.mc-btn-outline:hover { background: #f3f4f6; color: var(--text-primary); }
+
+.mc-empty {
+    text-align: center; padding: 64px 24px;
+    background: #fff; border-radius: 14px; border: 1px solid var(--border);
+}
+.mc-empty i { font-size: 48px; color: #d1d5db; display: block; margin-bottom: 16px; }
+.mc-empty p { font-size: 14px; color: var(--text-secondary); }
+
+@media (max-width: 640px) {
+    .mc-grid { grid-template-columns: 1fr; }
+}
+</style>
+
+<div class="app-layout">
+    <%- include('../partials/student-sidebar') %>
+
+    <div class="main-content">
+        <div class="topbar">
+            <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+            <div class="topbar-left">
+                <h1 class="page-title">My Classes</h1>
+                <span class="page-subtitle">Classes you're enrolled in this term</span>
+            </div>
+            <div class="topbar-right">
+                <span style="font-size:13px;color:var(--text-secondary);font-weight:600;">
+                    <i class="fas fa-book-open" style="color:var(--green-dark);margin-right:5px;"></i>
+                    <%= classes.length %> class<%= classes.length !== 1 ? 'es' : '' %>
+                </span>
+            </div>
+        </div>
+
+        <div class="content-body">
+            <%- include('../partials/flash') %>
+
+            <% if (classes.length === 0) { %>
+            <div class="mc-empty">
+                <i class="fas fa-book-open"></i>
+                <p>You're not enrolled in any classes yet.</p>
+                <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">Contact your teacher to be added to a class.</p>
+            </div>
+            <% } else { %>
+
+            <!-- Profile completion prompt -->
+            <% if (!user.profileComplete) { %>
+            <div style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1px solid #fcd34d;border-radius:12px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;gap:12px;">
+                <i class="fas fa-exclamation-circle" style="color:#d97706;font-size:18px;flex-shrink:0;"></i>
+                <div style="flex:1;">
+                    <div style="font-weight:700;font-size:13px;color:#92400e;">Complete your profile</div>
+                    <div style="font-size:12px;color:#b45309;margin-top:2px;">Add your student ID, program, and year level so teachers can identify you.</div>
+                </div>
+                <a href="/student/profile" style="padding:7px 14px;background:#f59e0b;color:#fff;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;">
+                    Update Profile
+                </a>
+            </div>
+            <% } %>
+
+            <div class="mc-grid">
+            <% classes.forEach(function(cls, i) {
+                var total = parseInt(cls.total_sessions) || 0;
+                var attended = parseInt(cls.attended) || 0;
+                var present = parseInt(cls.present_count) || 0;
+                var absent = parseInt(cls.absent_count) || 0;
+                var late = parseInt(cls.late_count) || 0;
+                var rate = total > 0 ? Math.round((attended / total) * 100) : 0;
+                var rateColor = rate >= 90 ? '#15803d' : rate >= 75 ? '#c2410c' : rate > 0 ? '#dc2626' : '#9ca3af';
+                var circumference = 120;
+                var offset = circumference - (rate / 100) * circumference;
+            %>
+            <div class="mc-card" style="animation-delay:<%= (i * 0.06) %>s">
+                <div class="mc-header">
+                    <div>
+                        <% if (cls.subject_code) { %>
+                        <span class="mc-subject-code"><%= cls.subject_code %></span>
+                        <% } %>
+                        <div class="mc-class-name"><%= cls.class_name %></div>
+                        <div class="mc-teacher">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                            <%= cls.teacher_name %>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mc-body">
+                    <!-- Meta info -->
+                    <div class="mc-meta-row">
+                        <% if (cls.schedule) { %>
+                        <span class="mc-meta">
+                            <i class="fas fa-clock"></i> <%= cls.schedule %>
+                        </span>
+                        <% } %>
+                        <% if (cls.room) { %>
+                        <span class="mc-meta">
+                            <i class="fas fa-door-open"></i> <%= cls.room %>
+                        </span>
+                        <% } %>
+                        <% if (cls.description) { %>
+                        <span class="mc-meta" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="<%= cls.description %>">
+                            <i class="fas fa-info-circle"></i> <%= cls.description %>
+                        </span>
+                        <% } %>
+                        <% if (!cls.schedule && !cls.room && !cls.description) { %>
+                        <span class="mc-meta"><i class="fas fa-calendar-alt"></i> No schedule info</span>
+                        <% } %>
+                    </div>
+
+                    <!-- Attendance ring + stats -->
+                    <div class="mc-rate-row">
+                        <div class="mc-ring">
+                            <svg width="44" height="44" viewBox="0 0 44 44">
+                                <circle class="mc-ring-track" cx="22" cy="22" r="19"/>
+                                <circle class="mc-ring-fill" cx="22" cy="22" r="19"
+                                    style="stroke-dashoffset:<%= offset %>;stroke:<%= rateColor %>"/>
+                            </svg>
+                            <div class="mc-ring-pct" style="color:<%= rateColor %>"><%= rate %>%</div>
+                        </div>
+                        <div class="mc-rate-info">
+                            <div class="mc-rate-label" style="color:<%= rateColor %>">
+                                <% if (total === 0) { %>No sessions yet
+                                <% } else if (rate >= 90) { %>Excellent attendance
+                                <% } else if (rate >= 75) { %>Good — keep it up
+                                <% } else { %>Needs improvement<% } %>
+                            </div>
+                            <div class="mc-rate-sub"><%= total %> session<%= total !== 1 ? 's' : '' %> total</div>
+                            <div class="mc-pills">
+                                <% if (present > 0) { %>
+                                <span class="mc-pill present"><i class="fas fa-check"></i> <%= present %> Present</span>
+                                <% } %>
+                                <% if (late > 0) { %>
+                                <span class="mc-pill late"><i class="fas fa-clock"></i> <%= late %> Late</span>
+                                <% } %>
+                                <% if (absent > 0) { %>
+                                <span class="mc-pill absent"><i class="fas fa-times"></i> <%= absent %> Absent</span>
+                                <% } %>
+                                <% if (total === 0) { %>
+                                <span class="mc-pill none">No records yet</span>
+                                <% } %>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="mc-action">
+                        <a href="/student/records?class_id=<%= cls.id %>" class="mc-btn-outline">
+                            <i class="fas fa-list-alt"></i> Records
+                        </a>
+                        <a href="/student/checkin" class="mc-btn-primary">
+                            <i class="fas fa-qrcode"></i> Check In
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <% }); %>
+            </div>
+
+            <% } %>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

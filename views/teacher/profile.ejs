@@ -1,0 +1,128 @@
+<%- include('../partials/header') %>
+<% const activePage = 'profile'; %>
+
+<div class="app-layout">
+    <%- include('../partials/teacher-sidebar') %>
+
+    <div class="main-content">
+        <div class="topbar">
+            <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+            <div class="topbar-left">
+                <h1 class="page-title">My Profile</h1>
+                <span class="page-subtitle">Manage your account settings</span>
+            </div>
+        </div>
+
+        <div class="content-body">
+            <%- include('../partials/flash') %>
+
+            <div class="profile-grid">
+
+                <!-- Profile Card -->
+                <div class="card profile-card">
+
+                    <!-- Avatar Section -->
+                    <div class="avatar-section"> 
+                        <div class="avatar-wrapper" id="avatarWrapper">
+                            <% if (teacher.avatar) { %>
+                            <img src="<%= teacher.avatar %>" class="avatar-photo" id="avatarPreview" alt="Profile Photo">
+                            <div class="avatar-placeholder" id="avatarPlaceholder" style="display:none">
+                                <i class="fas fa-chalkboard-teacher"></i>
+                            </div>
+                            <% } else { %>
+                            <div class="avatar-placeholder" id="avatarPlaceholder">
+                                <i class="fas fa-chalkboard-teacher"></i>
+                            </div>
+                            <img src="" class="avatar-photo" id="avatarPreview" alt="Profile Photo" style="display:none">
+                            <% } %>  
+                            <label class="avatar-camera-btn" for="avatarFileInput" title="Upload photo">
+                                <i class="fas fa-camera"></i>
+                            </label>
+                        </div>
+
+                        <form action="/teacher/profile/upload-avatar" method="POST" enctype="multipart/form-data" id="avatarUploadForm">
+                            <input type="file" id="avatarFileInput" name="avatar"
+                                accept="image/jpeg,image/png,image/gif,image/webp"
+                                style="display:none"
+                                onchange="previewAndSubmit(this, 'avatarUploadForm', 'avatarPreview', 'avatarPlaceholder')">
+                        </form>
+
+                        <% if (teacher.avatar) { %>
+                        <form action="/teacher/profile/remove-avatar" method="POST" id="removeAvatarForm">
+                            <button type="button" class="btn-remove-avatar" onclick="confirmRemoveAvatar('removeAvatarForm')">
+                                <i class="fas fa-trash-alt"></i> Remove Photo
+                            </button>
+                        </form>
+                        <% } %>
+                    </div>
+
+                    <div class="profile-info-block">
+                        <h3><%= teacher.full_name %></h3>
+                        <span class="profile-role">Teacher</span>
+                        <p class="profile-email"><i class="fas fa-envelope"></i> <%= teacher.email %></p>
+                        <% if (teacher.department) { %><p class="profile-meta"><i class="fas fa-building"></i> <%= teacher.department %></p><% } %>
+                        <% if (teacher.employee_id) { %><p class="profile-meta"><i class="fas fa-id-card"></i> <%= teacher.employee_id %></p><% } %>
+                        <% if (teacher.contact_number) { %><p class="profile-meta"><i class="fas fa-phone"></i> <%= teacher.contact_number %></p><% } %>
+                    </div>
+                </div>
+
+                <!-- Forms Column -->
+                <div class="profile-forms">
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h3><i class="fas fa-user-edit"></i> Update Profile</h3>
+                        </div>
+                        <form action="/teacher/profile/update" method="POST" class="card-body">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Full Name *</label>
+                                    <input type="text" name="full_name" value="<%= teacher.full_name %>" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Employee ID</label>
+                                    <input type="text" name="employee_id" value="<%= teacher.employee_id || '' %>">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Department</label>
+                                    <input type="text" name="department" value="<%= teacher.department || '' %>">
+                                </div>
+                                <div class="form-group">
+                                    <label>Contact Number</label>
+                                    <input type="text" name="contact_number" value="<%= teacher.contact_number || '' %>">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-key"></i> Change Password</h3>
+                        </div>
+                        <form action="/teacher/profile/change-password" method="POST" class="card-body">
+                            <div class="form-group">
+                                <label>Current Password</label>
+                                <input type="password" name="current_password" required>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>New Password</label>
+                                    <input type="password" name="new_password" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Confirm New Password</label>
+                                    <input type="password" name="confirm_password" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-outline"><i class="fas fa-key"></i> Change Password</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,132 @@
+<%- include('../partials/header') %>
+<% const activePage = 'classes'; %>
+
+<div class="app-layout">
+    <%- include('../partials/teacher-sidebar') %>
+
+    <div class="main-content">
+        <div class="topbar">
+            <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+            <div class="topbar-left">
+                <a href="/teacher/classes" class="back-link"><i class="fas fa-arrow-left"></i> Classes</a>
+                <h1 class="page-title"><%= classInfo.class_name %></h1>
+                <span class="page-subtitle"><%= classInfo.subject_code %> • <%= classInfo.schedule || '' %></span>
+            </div>
+            <div class="topbar-right">
+                <% if (availableStudents.length > 0) { %>
+                <button class="btn-primary" onclick="document.getElementById('addStudentModal').style.display='flex'">
+                    <i class="fas fa-user-plus"></i> Add Student
+                </button>
+                <% } %>
+                <form action="/teacher/attendance/start-session" method="POST" style="display:inline">
+                    <input type="hidden" name="class_id" value="<%= classInfo.id %>">
+                    <button type="submit" class="btn-green ml-2"><i class="fas fa-play"></i> Start Session</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="content-body">
+            <%- include('../partials/flash') %>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-users"></i> Enrolled Students (<%= students.length %>)</h3>
+                </div>
+                <div class="card-body">
+                    <% if (students.length === 0) { %>
+                    <div class="empty-state">
+                        <i class="fas fa-user-slash"></i>
+                        <p>No students enrolled yet</p>
+                        <% if (availableStudents.length > 0) { %>
+                        <button class="btn-primary" onclick="document.getElementById('addStudentModal').style.display='flex'">
+                            <i class="fas fa-user-plus"></i> Add Students
+                        </button>
+                        <% } %>
+                    </div>
+                    <% } else { %>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Student ID</th>
+                                    <th>Program</th>
+                                    <th>Section</th>
+                                    <th>Attendance</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% students.forEach(student => { %>
+                                <% const rate = student.total_count > 0 ? Math.round((student.present_count / student.total_count) * 100) : 0; %>
+                                <tr>
+                                    <td>
+                                        <div class="student-cell">
+                                            <div class="student-avatar-sm"><%= student.full_name.charAt(0) %></div>
+                                            <div>
+                                                <span class="student-name-sm"><%= student.full_name %></span>
+                                                <span class="student-id-sm"><%= student.email %></span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><%= student.student_id || '—' %></td>
+                                    <td><%= student.program || '—' %></td>
+                                    <td><%= student.section || '—' %></td>
+                                    <td>
+                                        <div class="progress-cell">
+                                            <div class="progress-bar-sm">
+                                                <div class="progress-fill" style="width: <%= rate %>%"></div>
+                                            </div>
+                                            <span class="progress-label"><%= rate %>%</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <form action="/teacher/classes/remove-student" method="POST" onsubmit="return confirm('Remove this student from the class?')">
+                                            <input type="hidden" name="student_id" value="<%= student.id %>">
+                                            <input type="hidden" name="class_id" value="<%= classInfo.id %>">
+                                            <button type="submit" class="btn-sm btn-danger">
+                                                <i class="fas fa-times"></i> Remove
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal-overlay" id="addStudentModal" style="display:none">
+    <div class="modal">
+        <div class="modal-header">
+            <h3><i class="fas fa-user-plus"></i> Add Student to Class</h3>
+            <button class="modal-close" onclick="document.getElementById('addStudentModal').style.display='none'">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <form action="/teacher/classes/add-student" method="POST" class="modal-body">
+            <input type="hidden" name="class_id" value="<%= classInfo.id %>">
+            <div class="form-group">
+                <label>Select Student *</label>
+                <select name="student_id" required>
+                    <option value="">-- Choose a student --</option>
+                    <% availableStudents.forEach(s => { %>
+                    <option value="<%= s.id %>"><%= s.full_name %> (<%= s.email %>)</option>
+                    <% }) %>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-outline" onclick="document.getElementById('addStudentModal').style.display='none'">Cancel</button>
+                <button type="submit" class="btn-primary"><i class="fas fa-plus"></i> Add Student</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>
